@@ -1,0 +1,215 @@
+{% extends 'myapp/base.html' %}
+{% block title %}{{ publisher.name }} - BookVault{% endblock %}
+{% block content %}
+<style>
+    .publisher-hero {
+        background: linear-gradient(135deg, rgba(79, 172, 254, 0.3) 0%, rgba(0, 242, 254, 0.3) 100%);
+        border-radius: 20px;
+        padding: 3rem;
+        text-align: center;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(79, 172, 254, 0.3);
+    }
+    
+    .publisher-icon-large {
+        width: 150px;
+        height: 150px;
+        border-radius: 20px;
+        background: var(--card-bg);
+        border: 5px solid #4facfe;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+    }
+    
+    .publisher-icon-large i {
+        font-size: 5rem;
+        color: #4facfe;
+    }
+    
+    .publisher-name-large {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .publisher-info {
+        color: var(--text-muted);
+        margin: 1rem 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.5rem;
+    }
+    
+    .publisher-info-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .publisher-info-item i {
+        color: #4facfe;
+    }
+    
+    .publisher-info-item a {
+        color: #4facfe;
+        text-decoration: none;
+        transition: color 0.3s ease;
+    }
+    
+    .publisher-info-item a:hover {
+        color: #00f2fe;
+    }
+    
+    .books-section {
+        margin-top: 2rem;
+    }
+    
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .section-header h3 {
+        color: var(--text-light);
+        font-weight: 600;
+        margin: 0;
+    }
+    
+    .section-header i {
+        color: #4facfe;
+        font-size: 1.5rem;
+    }
+    
+    .mini-book-card {
+        background: rgba(22, 33, 62, 0.8);
+        border: 1px solid rgba(79, 172, 254, 0.2);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .mini-book-card:hover {
+        transform: translateY(-5px);
+        border-color: #4facfe;
+        box-shadow: 0 10px 30px rgba(79, 172, 254, 0.2);
+    }
+    
+    .mini-book-img {
+        height: 180px;
+        object-fit: contain;
+        background: linear-gradient(135deg, rgba(79, 172, 254, 0.1) 0%, rgba(0, 242, 254, 0.1) 100%);
+        padding: 15px;
+    }
+    
+    .mini-book-placeholder {
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, rgba(79, 172, 254, 0.1) 0%, rgba(0, 242, 254, 0.1) 100%);
+    }
+    
+    .mini-book-placeholder i {
+        font-size: 4rem;
+        color: #4facfe;
+        opacity: 0.5;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1.5rem;
+    }
+</style>
+
+<div class="container my-4">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb-nav mb-4">
+        <a href="{% url 'publisher-list' %}"><i class="bi bi-building"></i> Publishers</a>
+        <i class="bi bi-chevron-right mx-2 text-muted"></i>
+        <span class="text-light">{{ publisher.name }}</span>
+    </nav>
+    
+    <!-- Publisher Hero Section -->
+    <div class="publisher-hero">
+        <div class="publisher-icon-large">
+            <i class="bi bi-building"></i>
+        </div>
+        <h1 class="publisher-name-large">{{ publisher.name }}</h1>
+        
+        <div class="publisher-info">
+            {% if publisher.address %}
+            <div class="publisher-info-item">
+                <i class="bi bi-geo-alt"></i>
+                <span>{{ publisher.address }}</span>
+            </div>
+            {% endif %}
+            {% if publisher.website %}
+            <div class="publisher-info-item">
+                <i class="bi bi-globe"></i>
+                <a href="{{ publisher.website }}" target="_blank">{{ publisher.website }}</a>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="action-buttons">
+            <a href="{% url 'publisher-list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-1"></i>All Publishers
+            </a>
+            <a href="{% url 'publisher-update' publisher.pk %}" class="btn btn-warning">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </a>
+        </div>
+    </div>
+    
+    <!-- Books Section -->
+    <div class="books-section">
+        <div class="section-header">
+            <i class="bi bi-book"></i>
+            <h3>Published Books</h3>
+            <span class="badge" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">{{ publisher.books.count }}</span>
+        </div>
+        
+        <div class="row">
+            {% for book in publisher.books.all %}
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="mini-book-card h-100">
+                    {% if book.image %}
+                    <img src="{{ book.image.url }}" class="card-img-top mini-book-img" alt="{{ book.title }}">
+                    {% else %}
+                    <div class="mini-book-placeholder">
+                        <i class="bi bi-book"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body p-3">
+                        <h6 class="card-title text-light mb-2">{{ book.title }}</h6>
+                        <a href="{% url 'book-detail' book.pk %}" class="btn btn-info btn-sm w-100">
+                            <i class="bi bi-eye me-1"></i>View Book
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="empty-state py-5">
+                    <i class="bi bi-book" style="font-size: 3rem; color: #4facfe;"></i>
+                    <p class="mt-3">No books from this publisher yet.</p>
+                    <a href="{% url 'book-create' %}" class="btn btn-primary mt-2">
+                        <i class="bi bi-plus-lg me-1"></i>Add a Book
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

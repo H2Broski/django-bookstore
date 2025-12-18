@@ -1,0 +1,15 @@
+{% extends 'myapp/base.html' %}
+{% block title %}Delete Author - Book Manager{% endblock %}
+{% block content %}
+<div class="container my-4">
+    <div class="alert alert-danger">
+        <h4>Confirm Deletion</h4>
+        <p>Are you sure you want to delete <strong>{{ author.name }}</strong>?</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a href="{% url 'author-list' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

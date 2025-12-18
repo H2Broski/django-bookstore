@@ -1,0 +1,399 @@
+﻿{% extends 'myapp/base.html' %}
+{% block title %}Book Catalog - BookVault{% endblock %}
+{% block content %}
+<style>
+    .book-card-img {
+        height: 300px;
+        object-fit: contain;
+        object-position: center;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        padding: 15px;
+        transition: transform 0.3s ease;
+    }
+    
+    .card:hover .book-card-img {
+        transform: scale(1.05);
+    }
+    
+    .book-card {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .book-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .book-card:hover::before {
+        opacity: 1;
+    }
+    
+    .book-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    
+    .book-author {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    .book-author i {
+        color: var(--accent);
+    }
+    
+    .search-bar {
+        background: rgba(26, 26, 46, 0.8);
+        border: 1px solid rgba(233, 69, 96, 0.3);
+        border-radius: 12px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .search-input {
+        background: transparent;
+        border: none;
+        color: var(--text-light);
+        font-size: 1rem;
+        width: 100%;
+    }
+    
+    .search-input:focus {
+        outline: none;
+    }
+    
+    .search-input::placeholder {
+        color: var(--text-muted);
+    }
+    
+    .filter-badge {
+        background: rgba(233, 69, 96, 0.2);
+        color: var(--accent);
+        border: 1px solid var(--accent);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-badge:hover, .filter-badge.active {
+        background: var(--accent);
+        color: white;
+    }
+    
+    .book-count {
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-weight: 700;
+    }
+    
+    .add-book-btn {
+        background: var(--primary-gradient);
+        border: none;
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .add-book-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 30px rgba(102, 126, 234, 0.6);
+    }
+</style>
+
+<div class="container my-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="page-title mb-0">📚 Book Catalog</h1>
+            <p class="text-muted">Discover and manage your collection — <span class="book-count">{{ books|length }} books</span></p>
+        </div>
+        <button type="button" class="btn btn-primary add-book-btn" data-bs-toggle="modal" data-bs-target="#addBookModal">
+            <i class="bi bi-plus-lg"></i> Add New Book
+        </button>
+    </div>
+    
+    <!-- Search Bar -->
+    <div class="search-bar d-flex align-items-center gap-3">
+        <i class="bi bi-search text-muted"></i>
+        <input type="text" class="search-input" id="bookSearch" placeholder="Search books by title, author, or ISBN...">
+    </div>
+    
+    <!-- Book Grid -->
+    <div class="row" id="bookGrid">
+        {% for book in books %}
+        <div class="col-md-4 col-lg-4 mb-4 book-item" 
+             data-title="{{ book.title|lower }}" 
+             data-author="{{ book.get_author_display|lower }}"
+             data-isbn="{{ book.isbn|lower|default:'' }}">
+            <div class="card book-card h-100">
+                <div class="position-relative overflow-hidden">
+                    {% if book.image %}
+                    <img src="{{ book.image.url }}" class="card-img-top book-card-img" alt="{{ book.title }}">
+                    {% else %}
+                    <div class="book-card-img d-flex align-items-center justify-content-center">
+                        <i class="bi bi-book" style="font-size: 5rem; color: var(--accent); opacity: 0.5;"></i>
+                    </div>
+                    {% endif %}
+                    {% if book.isbn %}
+                    <span class="position-absolute top-0 end-0 m-2 badge bg-primary">ISBN: {{ book.isbn }}</span>
+                    {% endif %}
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title mb-2">{{ book.title }}</h5>
+                    <div class="book-author">
+                        <i class="bi bi-person-fill"></i>
+                        <span class="text-muted">{{ book.get_author_display }}</span>
+                    </div>
+                    {% if book.publisher %}
+                    <div class="book-author mb-2">
+                        <i class="bi bi-building"></i>
+                        <span class="text-muted small">{{ book.publisher.name }}</span>
+                    </div>
+                    {% endif %}
+                    <p class="card-text flex-grow-1">{{ book.description|truncatechars:80|default:'No description available.' }}</p>
+                    {% if book.get_published_display %}
+                    <p class="text-muted small mb-3"><i class="bi bi-calendar3"></i> {{ book.get_published_display }}</p>
+                    {% endif %}
+                    <div class="book-actions mt-auto">
+                        <a href="{% url 'book-detail' book.pk %}" class="btn btn-info btn-sm flex-grow-1">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                        <a href="{% url 'book-update' book.pk %}" class="btn btn-warning btn-sm">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal{{ book.pk }}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Delete Confirmation Modal for this book -->
+            <div class="modal fade" id="deleteModal{{ book.pk }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ book.pk }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title" id="deleteModalLabel{{ book.pk }}">
+                                <i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-center py-4">
+                            <i class="bi bi-trash" style="font-size: 3rem; color: var(--accent);"></i>
+                            <h5 class="mt-3">Delete this book?</h5>
+                            <p class="text-muted">You're about to delete <strong class="text-light">{{ book.title }}</strong></p>
+                            <p class="text-danger small">This action cannot be undone.</p>
+                        </div>
+                        <div class="modal-footer justify-content-center">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                <i class="bi bi-x-lg me-1"></i>Cancel
+                            </button>
+                            <form method="post" action="{% url 'book-delete' book.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-trash me-1"></i>Delete Book
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="empty-state">
+                <i class="bi bi-book"></i>
+                <h4>No books in your collection</h4>
+                <p>Start building your library by adding your first book!</p>
+                <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#addBookModal">
+                    <i class="bi bi-plus-lg me-2"></i>Add Your First Book
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- No Results Message -->
+    <div class="empty-state d-none" id="noResults">
+        <i class="bi bi-search"></i>
+        <h4>No books found</h4>
+        <p>Try a different search term</p>
+    </div>
+</div>
+
+<!-- Add Book Modal -->
+<div class="modal fade" id="addBookModal" tabindex="-1" aria-labelledby="addBookModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addBookModalLabel">
+                    <i class="bi bi-plus-circle me-2" style="color: var(--accent);"></i>Add New Book
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addBookForm" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="modal_title" class="form-label"><i class="bi bi-book me-1"></i>Title *</label>
+                            <input type="text" class="form-control" id="modal_title" name="title" required placeholder="Enter book title">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="modal_author" class="form-label"><i class="bi bi-person me-1"></i>Author (text)</label>
+                            <input type="text" class="form-control" id="modal_author" name="author" placeholder="Type author name">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="modal_author_fk" class="form-label"><i class="bi bi-person-check me-1"></i>Or Select Author</label>
+                            <select class="form-control form-select" id="modal_author_fk" name="author_fk">
+                                <option value="">-- Select Author --</option>
+                                {% for author in authors %}
+                                <option value="{{ author.pk }}">{{ author.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="modal_publisher" class="form-label"><i class="bi bi-building me-1"></i>Publisher</label>
+                            <select class="form-control form-select" id="modal_publisher" name="publisher">
+                                <option value="">-- Select Publisher --</option>
+                                {% for publisher in publishers %}
+                                <option value="{{ publisher.pk }}">{{ publisher.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="modal_isbn" class="form-label"><i class="bi bi-upc me-1"></i>ISBN</label>
+                            <input type="text" class="form-control" id="modal_isbn" name="isbn" maxlength="13" placeholder="e.g., 9781234567890">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="modal_description" class="form-label"><i class="bi bi-text-paragraph me-1"></i>Description</label>
+                        <textarea class="form-control" id="modal_description" name="description" rows="3" placeholder="Write a brief description of the book..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="modal_published_date" class="form-label"><i class="bi bi-calendar-date me-1"></i>Full Date</label>
+                            <input type="date" class="form-control" id="modal_published_date" name="published_date">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="modal_published_year" class="form-label"><i class="bi bi-calendar3 me-1"></i>Year Only</label>
+                            <input type="number" class="form-control" id="modal_published_year" name="published_year" min="1000" max="2100" placeholder="2024">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="modal_published_month" class="form-label"><i class="bi bi-calendar-month me-1"></i>Month</label>
+                            <select class="form-control form-select" id="modal_published_month" name="published_month">
+                                <option value="">-- Month --</option>
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="modal_image" class="form-label"><i class="bi bi-image me-1"></i>Cover Image</label>
+                        <input type="file" class="form-control" id="modal_image" name="image" accept="image/*">
+                        <small class="text-muted">Recommended: 300x400 pixels, JPG or PNG</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-lg me-1"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Add Book
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Search functionality
+document.getElementById('bookSearch').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const books = document.querySelectorAll('.book-item');
+    let visibleCount = 0;
+    
+    books.forEach(function(book) {
+        const title = book.dataset.title;
+        const author = book.dataset.author;
+        const isbn = book.dataset.isbn;
+        
+        if (title.includes(searchTerm) || author.includes(searchTerm) || isbn.includes(searchTerm)) {
+            book.style.display = '';
+            visibleCount++;
+        } else {
+            book.style.display = 'none';
+        }
+    });
+    
+    // Show/hide no results message
+    const noResults = document.getElementById('noResults');
+    if (visibleCount === 0 && searchTerm !== '') {
+        noResults.classList.remove('d-none');
+    } else {
+        noResults.classList.add('d-none');
+    }
+});
+
+// Add book form submission
+document.getElementById('addBookForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const form = this;
+    const formData = new FormData(form);
+    
+    fetch('{% url "book-create" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => {
+        if (response.ok || response.redirected) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addBookModal'));
+            modal.hide();
+            location.reload();
+        } else {
+            alert('Error adding book. Please try again.');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error adding book. Please try again.');
+    });
+});
+</script>
+{% endblock %}

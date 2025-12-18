@@ -1,0 +1,161 @@
+﻿{% extends 'myapp/base.html' %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Book - BookVault{% endblock %}
+
+{% block content %}
+<style>
+    .form-card {
+        background: rgba(22, 33, 62, 0.8);
+        border: 1px solid rgba(233, 69, 96, 0.2);
+        border-radius: 20px;
+        padding: 2.5rem;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .form-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .form-header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .form-header p {
+        color: var(--text-muted);
+    }
+    
+    .form-section {
+        background: rgba(26, 26, 46, 0.5);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-left: 4px solid var(--accent);
+    }
+    
+    .section-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 2rem;
+    }
+    
+    .form-actions .btn {
+        padding: 0.75rem 2rem;
+        font-size: 1rem;
+    }
+</style>
+
+<div class="container">
+    <div class="form-card">
+        <div class="form-header">
+            <h1><i class="bi bi-{% if object %}pencil-square{% else %}plus-circle{% endif %} me-2"></i>{% if object %}Edit{% else %}Add New{% endif %} Book</h1>
+            <p>{% if object %}Update the book details below{% else %}Fill in the details to add a new book{% endif %}</p>
+        </div>
+        
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="form-section">
+                <div class="section-title"><i class="bi bi-book"></i>Basic Information</div>
+                <div class="mb-3">
+                    <label for="id_title" class="form-label">Title *</label>
+                    <input type="text" class="form-control" id="id_title" name="title" value="{{ form.title.value|default:'' }}" required placeholder="Enter book title">
+                </div>
+                <div class="mb-3">
+                    <label for="id_description" class="form-label">Description</label>
+                    <textarea class="form-control" id="id_description" name="description" rows="3" placeholder="Write a brief description...">{{ form.description.value|default:'' }}</textarea>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <div class="section-title"><i class="bi bi-people"></i>Author & Publisher</div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="id_author" class="form-label">Author (text)</label>
+                        <input type="text" class="form-control" id="id_author" name="author" value="{{ form.author.value|default:'' }}" placeholder="Type author name">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="id_author_fk" class="form-label">Or Select Author</label>
+                        {{ form.author_fk }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="id_publisher" class="form-label">Publisher</label>
+                    {{ form.publisher }}
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <div class="section-title"><i class="bi bi-calendar3"></i>Publication Details</div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="id_published_date" class="form-label">Exact Date</label>
+                        <input type="date" class="form-control" id="id_published_date" name="published_date" value="{{ form.published_date.value|date:'Y-m-d' }}">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="id_published_year" class="form-label">Year Only</label>
+                        <input type="number" class="form-control" id="id_published_year" name="published_year" value="{{ form.published_year.value|default:'' }}" min="1000" max="2100" placeholder="2024">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="id_published_month" class="form-label">Month</label>
+                        <select class="form-control form-select" id="id_published_month" name="published_month">
+                            <option value="">-- Month --</option>
+                            <option value="1" {% if form.published_month.value == 1 %}selected{% endif %}>January</option>
+                            <option value="2" {% if form.published_month.value == 2 %}selected{% endif %}>February</option>
+                            <option value="3" {% if form.published_month.value == 3 %}selected{% endif %}>March</option>
+                            <option value="4" {% if form.published_month.value == 4 %}selected{% endif %}>April</option>
+                            <option value="5" {% if form.published_month.value == 5 %}selected{% endif %}>May</option>
+                            <option value="6" {% if form.published_month.value == 6 %}selected{% endif %}>June</option>
+                            <option value="7" {% if form.published_month.value == 7 %}selected{% endif %}>July</option>
+                            <option value="8" {% if form.published_month.value == 8 %}selected{% endif %}>August</option>
+                            <option value="9" {% if form.published_month.value == 9 %}selected{% endif %}>September</option>
+                            <option value="10" {% if form.published_month.value == 10 %}selected{% endif %}>October</option>
+                            <option value="11" {% if form.published_month.value == 11 %}selected{% endif %}>November</option>
+                            <option value="12" {% if form.published_month.value == 12 %}selected{% endif %}>December</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="id_isbn" class="form-label">ISBN</label>
+                    <input type="text" class="form-control" id="id_isbn" name="isbn" value="{{ form.isbn.value|default:'' }}" maxlength="13" placeholder="e.g., 9781234567890">
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <div class="section-title"><i class="bi bi-image"></i>Cover Image</div>
+                <div class="mb-0">
+                    <label for="id_image" class="form-label">Upload Image</label>
+                    <input type="file" class="form-control" id="id_image" name="image" accept="image/*">
+                    <small class="text-muted">Recommended: 300x400 pixels, JPG or PNG</small>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <a href="{% url 'book-list' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-lg me-1"></i>Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>{% if object %}Save Changes{% else %}Add Book{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
